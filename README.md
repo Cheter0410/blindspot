@@ -60,6 +60,15 @@ Start the game with the JVM argument `-Dblindspot.verifyCaches=true` to make Bli
 
 </details>
 
+## Performance
+
+| Scene | Without | With |
+|---|---|---|
+| Sidebar with 5,000 entries | 547 FPS | 1014 FPS |
+| Tab list open, 150 players | 790 FPS | 889 FPS |
+
+<sub>i9-11900KF, RTX 4060, 1440p, Minecraft 26.4.1, no other mods</sub>
+
 ## Installation
 
 1. Download the jar from [Modrinth](https://modrinth.com/mod/blindspot) or the [GitHub Releases page](https://github.com/cheter0410/blindspot/releases)
@@ -70,7 +79,7 @@ Start the game with the JVM argument `-Dblindspot.verifyCaches=true` to make Bli
 
 Blindspot doesn't change what is drawn, what is sent to or received from a server, or how the world is simulated. Its hooks into the sidebar, tab list, scoreboard, boat, chunk and packet handling code only cache results vanilla would compute anyway, or note when those results change.
 
-Tested with Sodium, Sodium Extra, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, More Culling, ModernFix, C2ME, ScalableLux, VMP, Krypton and BadOptimizations. Mods that replace the vanilla sidebar, tab list or boat code may conflict with it; please open an issue with your log.
+Tested with Sodium, Sodium Extra, Reese's Sodium Options, Iris, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, More Culling, ModernFix, C2ME, ScalableLux, VMP, Krypton, BadOptimizations, Xaero's Minimap, Xaero's World Map, JourneyMap, JEI, Jade, AppleSkin, Entity Texture Features, Entity Model Features, Continuity, LambDynamicLights, Zoomify and Mod Menu. Mods that replace the vanilla sidebar, tab list or boat code may conflict with it; please open an issue with your log.
 
 ## Building
 
