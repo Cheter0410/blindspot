@@ -70,9 +70,7 @@ Start the game with the JVM argument `-Dblindspot.verifyCaches=true` to make Bli
 
 Blindspot doesn't change what is drawn, what is sent to or received from a server, or how the world is simulated. Its hooks into the sidebar, tab list, scoreboard, boat, chunk and packet handling code only cache results vanilla would compute anyway, or note when those results change.
 
-Tested on Minecraft 26.4.1 together with Sodium, Sodium Extra, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, More Culling, ModernFix, C2ME, ScalableLux, VMP, Krypton and BadOptimizations. None of them covers what Blindspot does, and the cache verification found no differences to vanilla with them installed. It hasn't been tested with every mod.
-
-Mods that completely replace the vanilla sidebar, tab list or boat code may conflict with it. Blindspot is set up so that such a conflict usually shows up as a crash at startup instead of silently wrong results in game. If you run into one, please open an issue with your log.
+Tested with Sodium, Sodium Extra, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, More Culling, ModernFix, C2ME, ScalableLux, VMP, Krypton and BadOptimizations. Mods that replace the vanilla sidebar, tab list or boat code may conflict with it; please open an issue with your log.
 
 ## Building
 
@@ -84,13 +82,13 @@ Requires JDK 25.
 
 The jar is written to `build/libs/`.
 
-The client game tests in `src/gametest` start a headless client, build a big scoreboard sidebar, a full tab list and hundreds of boats, and log how long each of them takes per frame or tick:
+Client game tests (cache verification and timings):
 
 ```
 ./gradlew runClientGameTest -PjvmArgs="-Dblindspot.verifyCaches=true"
 ```
 
-Add `-Dblindspot.disable=all` for the vanilla baseline and `-PwithMods=<folder>` to load other mods from a folder next to Blindspot.
+Use `-Dblindspot.disable=all` for a vanilla baseline and `-PwithMods=<folder>` to load additional mods.
 
 ## License
 
