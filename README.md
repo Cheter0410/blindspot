@@ -60,6 +60,15 @@ Start the game with the JVM argument `-Dblindspot.verifyCaches=true` to make Bli
 
 </details>
 
+## Performance
+
+| Scene | Without | With |
+|---|---|---|
+| Sidebar with 5,000 entries | 547 FPS | 1014 FPS |
+| Tab list open, 150 players | 790 FPS | 889 FPS |
+
+<sub>i9-11900KF, RTX 4060, 1440p, Minecraft 26.4.1, no other mods</sub>
+
 ## Installation
 
 1. Download the jar from [Modrinth](https://modrinth.com/mod/blindspot) or the [GitHub Releases page](https://github.com/cheter0410/blindspot/releases)
