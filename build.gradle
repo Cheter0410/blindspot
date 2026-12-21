@@ -22,10 +22,23 @@ loom {
 	}
 }
 
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "blindspot-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	// Only used by the client game tests in src/gametest, Blindspot itself does not depend on Fabric API.
+	gametestImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
 processResources {
@@ -57,6 +70,32 @@ jar {
 
 	from("LICENSE") {
 		rename { "${it}_$projectName"}
+	}
+}
+
+// Client game tests run headless and silent: SDL offscreen video driver (GPU rendering through EGL) and the
+// OpenAL Soft null audio device. -Pvisible shows the window instead.
+// -PwithMods=<dir> also loads every mod jar in that directory, to test next to other optimization mods.
+// -PjvmArgs="-Dfoo=1 -Dbar=2" passes extra JVM arguments, -Pprofile records a Java Flight Recorder profile.
+loom.runs.matching { it.name == "clientGameTest" }.configureEach {
+	if (!project.hasProperty("visible")) {
+		environmentVariable("SDL_VIDEODRIVER", "offscreen")
+		environmentVariable("ALSOFT_DRIVERS", "null")
+	}
+	// Offscreen SDL has no Vulkan surface, so the tests render with OpenGL unless -PgraphicsBackend=vulkan (with -Pvisible).
+	if (minecraft_version.startsWith("26.4")) {
+		programArgs("--graphicsBackend", project.findProperty("graphicsBackend")?.toString() ?: "opengl")
+	}
+	if (project.hasProperty("withMods")) {
+		vmArg("-Dfabric.addMods=${file(project.property("withMods")).absolutePath}")
+	}
+	vmArg("-Xms4G")
+	vmArg("-Xmx4G")
+	if (project.hasProperty("jvmArgs")) {
+		project.property("jvmArgs").toString().split(" ").each { if (it) vmArg(it) }
+	}
+	if (project.hasProperty("profile")) {
+		vmArg("-XX:StartFlightRecording=filename=${project.property("profile")},settings=profile,jdk.ExecutionSample#period=2ms")
 	}
 }
 
