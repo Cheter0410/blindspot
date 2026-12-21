@@ -1,12 +1,14 @@
 {
 	"required": true,
 	"package": "com.cheter0410.blindspot.client.mixin",
+	"plugin": "com.cheter0410.blindspot.client.BlindspotMixinPlugin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"AbstractBoatMixin",
 		"ClientPacketListenerMixin",
 		"GuiMixin",
 		"LevelChunkMixin",
+		"ObjectiveMixin",
 		"PlayerInfoMixin",
 		"PlayerTabOverlayMixin",
 		"ScoreboardMixin"
