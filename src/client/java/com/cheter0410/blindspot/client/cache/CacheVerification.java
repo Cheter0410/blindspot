@@ -47,6 +47,17 @@ public final class CacheVerification {
         logSummaryIfDue();
     }
 
+    /** A miss whose freshly computed result is also checked against vanilla's. */
+    public void miss(Object expected, Object computed) {
+        if (!Objects.equals(expected, computed)) {
+            mismatches++;
+            if (mismatches <= MAX_LOGGED_MISMATCHES) {
+                LOGGER.error("[Blindspot] {} mismatch #{} on a rebuild: expected {} but computed {}", name, mismatches, expected, computed);
+            }
+        }
+        miss();
+    }
+
     private void logSummaryIfDue() {
         long total = hits + misses;
         if (total % SUMMARY_INTERVAL == 0) {
