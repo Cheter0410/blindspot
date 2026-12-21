@@ -1,5 +1,6 @@
 package com.cheter0410.blindspot.client.mixin;
 
+import com.cheter0410.blindspot.client.cache.ObjectiveVersion;
 import com.cheter0410.blindspot.client.cache.ScoreboardCacheHolder;
 import com.cheter0410.blindspot.client.cache.SidebarCache;
 import net.minecraft.world.scores.Objective;
@@ -54,13 +55,13 @@ public class ScoreboardMixin implements ScoreboardCacheHolder {
     // Creates scores (value 0) without any notification; the two-argument overload delegates here.
     @Inject(method = "getOrCreatePlayerScore(Lnet/minecraft/world/scores/ScoreHolder;Lnet/minecraft/world/scores/Objective;Z)Lnet/minecraft/world/scores/ScoreAccess;", at = @At("HEAD"))
     private void blindspot$onGetOrCreateScore(ScoreHolder holder, Objective objective, boolean forceWritable, CallbackInfoReturnable<?> cir) {
-        blindspot$scoresVersion++;
+        ((ObjectiveVersion) objective).blindspot$markScoresChanged();
     }
 
     // The only notification for in-place value, display and number format changes through ScoreAccess.
     @Inject(method = "onScoreChanged", at = @At("HEAD"))
     private void blindspot$onScoreChanged(ScoreHolder holder, Objective objective, Score score, CallbackInfo ci) {
-        blindspot$scoresVersion++;
+        ((ObjectiveVersion) objective).blindspot$markScoresChanged();
     }
 
     @Inject(method = "resetAllPlayerScores", at = @At("HEAD"))
@@ -70,6 +71,12 @@ public class ScoreboardMixin implements ScoreboardCacheHolder {
 
     @Inject(method = "resetSinglePlayerScore", at = @At("HEAD"))
     private void blindspot$onResetSingleScore(ScoreHolder holder, Objective objective, CallbackInfo ci) {
+        ((ObjectiveVersion) objective).blindspot$markScoresChanged();
+    }
+
+    // Saved scores are put in place without any notification.
+    @Inject(method = "loadPlayerScore", at = @At("HEAD"))
+    private void blindspot$onLoadPlayerScore(Scoreboard.PackedScore score, CallbackInfo ci) {
         blindspot$scoresVersion++;
     }
 
