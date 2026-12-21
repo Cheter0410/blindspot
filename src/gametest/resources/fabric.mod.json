@@ -1,0 +1,16 @@
+{
+	"schemaVersion": 1,
+	"id": "blindspot-gametest",
+	"version": "1.0.0",
+	"name": "Blindspot Game Tests",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.cheter0410.blindspot.gametest.BlindspotClientGameTest",
+			"com.cheter0410.blindspot.gametest.BlindspotProfileGameTest"
+		]
+	},
+	"mixins": [
+		"blindspot-gametest.mixins.json"
+	]
+}
