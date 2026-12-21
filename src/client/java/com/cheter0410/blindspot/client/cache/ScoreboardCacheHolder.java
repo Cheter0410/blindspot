@@ -9,7 +9,10 @@ package com.cheter0410.blindspot.client.cache;
  */
 public interface ScoreboardCacheHolder {
 
-    /** Increases on any change to scores (creation, value, display, number format, removal). */
+    /**
+     * Increases when scores of possibly every objective change at once (all scores of a holder reset, an
+     * objective removed). Changes to single objectives are counted on the objective, see {@link ObjectiveVersion}.
+     */
     int blindspot$scoresVersion();
 
     /** Increases on any change to team membership. */
