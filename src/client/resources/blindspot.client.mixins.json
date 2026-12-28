@@ -5,13 +5,19 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"AbstractBoatMixin",
+		"BlockModelResolverMixin",
+		"BlockStateModelWrapperAccessor",
 		"ClientPacketListenerMixin",
+		"FontManagerMixin",
 		"GuiMixin",
+		"ItemFrameRenderStateMixin",
+		"ItemFrameRendererMixin",
 		"LevelChunkMixin",
 		"ObjectiveMixin",
 		"PlayerInfoMixin",
 		"PlayerTabOverlayMixin",
-		"ScoreboardMixin"
+		"ScoreboardMixin",
+		"SingleVariantAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1
