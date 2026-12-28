@@ -58,7 +58,7 @@ Blindspot keeps the last result per boat together with its bounding box and the 
 
 Every filled map has its own texture, so every visible map needs its own draw call. For each map, vanilla goes through the list of all draw calls it has started so far to check whether one already fits. With a few maps that doesn't matter, but on a wall of 400 different maps it adds up to about 80,000 comparisons per frame.
 
-Blindspot looks the draw call up in a hash map instead. The draw calls and their order stay the same. In a test on Minecraft 26.4 with 400 different maps and Fabric API installed, this alone raised the frame rate from about 220 to 285 FPS, and together with the item frame optimization below to about 400 FPS. With ImmediatelyFast installed the gain is much smaller, because it already combines maps into fewer textures.
+Blindspot looks the draw call up in a hash map instead. The draw calls and their order stay the same. In a test on Minecraft 26.4 with 400 different maps and Fabric API installed, this and the item frame optimization below raised the frame rate from about 207 to 400 FPS together. With ImmediatelyFast installed the gain is much smaller, because it already combines maps into fewer textures.
 
 ### Item frame model resolved again for every frame
 
@@ -78,12 +78,15 @@ Start the game with the JVM argument `-Dblindspot.verifyCaches=true` to make Bli
 
 ## Performance
 
+![400 maps on a wall: 207 FPS without Blindspot, 400 FPS with it](https://cdn.modrinth.com/data/OQonV5zt/images/80bd9182f1334e5a85a58652723504fda89b83e5.png)
+
 | Scene | Without | With |
 |---|---|---|
-| Sidebar with 5,000 entries | 547 FPS | 1014 FPS |
-| Tab list open, 150 players | 790 FPS | 889 FPS |
+| 400 maps on a wall | 207 FPS | 400 FPS |
+| Sidebar with 5,000 entries | 455 FPS | 1188 FPS |
+| Tab list open, 150 players | 731 FPS | 869 FPS |
 
-<sub>i9-11900KF, RTX 4060, 1440p, Minecraft 26.4.1, no other mods</sub>
+<sub>i9-11900KF, RTX 4060, 1440p, Minecraft 26.4.1, only Fabric API installed</sub>
 
 ## Installation
 
