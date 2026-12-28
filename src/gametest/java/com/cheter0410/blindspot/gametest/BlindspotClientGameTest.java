@@ -4,11 +4,19 @@ import com.mojang.authlib.GameProfile;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundTabListPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.decoration.GlowItemFrame;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import com.cheter0410.blindspot.gametest.mixin.PlayerInfoUpdatePacketAccessor;
 import net.minecraft.world.scores.DisplaySlot;
@@ -27,15 +35,16 @@ import java.util.Locale;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 /**
- * Drives the client through the situations Blindspot caches: a big scoreboard sidebar, a full tab list and many
- * boats, each first unchanged and then while its inputs change. Every phase logs per-call timings ("[bench]").
+ * Drives the client through the situations Blindspot caches: a big scoreboard sidebar, a full tab list, a long tab
+ * list header and footer, many boats and a wall of maps in item frames, each first unchanged and then while its inputs change. Every phase logs per-call timings ("[bench]").
  * <p>
  * Run it with {@code -Dblindspot.verifyCaches=true} to check every cache hit against vanilla, and with
  * {@code -Dblindspot.disable=all} for the vanilla baseline.
  * <ul>
- *     <li>{@code blindspot.test.scenarios}: comma separated subset of {@code sidebar,tablist,boat} (default all)</li>
+ *     <li>{@code blindspot.test.scenarios}: comma separated subset of {@code sidebar,tablist,header,boat,maps} (default all)</li>
  *     <li>{@code blindspot.test.ticks}: ticks per phase (default 400)</li>
  *     <li>{@code blindspot.test.scores}, {@code blindspot.test.players}, {@code blindspot.test.boats}: scenario sizes</li>
  * </ul>
@@ -44,7 +53,7 @@ public final class BlindspotClientGameTest implements FabricClientGameTest {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("blindspot-gametest");
 
-    private static final Set<String> SCENARIOS = Set.of(System.getProperty("blindspot.test.scenarios", "sidebar,tablist,boat").split(","));
+    private static final Set<String> SCENARIOS = Set.of(System.getProperty("blindspot.test.scenarios", "sidebar,tablist,header,boat,maps").split(","));
     private static final int TICKS = Integer.getInteger("blindspot.test.ticks", 400);
     private static final int SCORES = Integer.getInteger("blindspot.test.scores", 5000);
     private static final int PLAYERS = Integer.getInteger("blindspot.test.players", 150);
@@ -69,6 +78,12 @@ public final class BlindspotClientGameTest implements FabricClientGameTest {
             }
             if (SCENARIOS.contains("tablist")) {
                 tabList(context, world);
+            }
+            if (SCENARIOS.contains("header")) {
+                header(context, world);
+            }
+            if (SCENARIOS.contains("maps")) {
+                maps(context, world);
             }
             if (SCENARIOS.contains("boat")) {
                 boats(context, world);
@@ -251,6 +266,114 @@ public final class BlindspotClientGameTest implements FabricClientGameTest {
         }
     }
 
+    private void header(ClientGameTestContext context, TestSingleplayerContext world) {
+        // The tab list only opens in singleplayer if it has something to show.
+        world.getServer().runOnServer(server -> {
+            Scoreboard scoreboard = server.getScoreboard();
+            Objective list = scoreboard.addObjective("benchlist", ObjectiveCriteria.DUMMY, Component.literal("List"),
+                    ObjectiveCriteria.RenderType.INTEGER, false, null);
+            scoreboard.setDisplayObjective(DisplaySlot.LIST, list);
+            send(server, header(0));
+        });
+        context.waitTicks(20);
+        context.getInput().holdKey(options -> options.keyPlayerList);
+        context.waitTicks(20);
+        context.takeScreenshot("blindspot_header");
+
+        measure(context, "header_static", TICKS, tick -> { });
+        measure(context, "header_changing", TICKS, tick -> {
+            if (tick % 10 == 0) {
+                world.getServer().runOnServer(server -> send(server, header(tick)));
+            }
+            // Everything else the line breaks depend on.
+            if (tick % 40 == 20) {
+                context.runOnClient(client -> client.options.forceUnicodeFont().set(!client.options.forceUnicodeFont().get()));
+            }
+            if (tick % 60 == 30) {
+                context.runOnClient(client -> {
+                    client.options.guiScale().set(client.options.guiScale().get() == 1 ? 2 : 1);
+                });
+            }
+            if (tick % 50 == 25) {
+                context.runOnClient(client -> client.options.keyJump.setKey(com.mojang.blaze3d.platform.InputConstants.getKey(tick % 100 == 25 ? "key.keyboard.j" : "key.keyboard.space")));
+            }
+        });
+        for (String language : List.of("de_de", "ar_sa", "en_us")) {
+            context.runOnClient(client -> {
+                client.getLanguageManager().setSelected(language);
+                client.options.languageCode = language;
+            });
+            reloadResources(context);
+            measure(context, "header_" + language, 40, tick -> { });
+            context.takeScreenshot("blindspot_header_" + language);
+        }
+        context.getInput().releaseKey(options -> options.keyPlayerList);
+        world.getServer().runOnServer(server -> {
+            send(server, new ClientboundTabListPacket(Component.empty(), Component.empty()));
+            server.getScoreboard().removeObjective(server.getScoreboard().getObjective("benchlist"));
+        });
+        context.waitTicks(20);
+    }
+
+    /** What big servers send: several colored lines, a counter that changes, translated text and now and then a key name. */
+    private static ClientboundTabListPacket header(int tick) {
+        MutableComponent header = Component.empty();
+        for (int i = 0; i < 6; i++) {
+            header.append(Component.literal("Welcome to the Blindspot test network ").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD))
+                    .append(Component.literal("a long line that has to be wrapped because it is wider than the screen leaves room for, line " + i + "\n").withStyle(ChatFormatting.GRAY));
+        }
+        MutableComponent footer = Component.literal("Tick " + tick + "\n").withStyle(ChatFormatting.GREEN)
+                .append(Component.translatable("multiplayer.player.list.narration", Component.translatable("block.minecraft.stone").withStyle(ChatFormatting.AQUA)))
+                .append("\nplay.example.com store.example.com discord.example.com".repeat(3));
+        if (tick % 40 == 0 && tick > 0) {
+            footer.append(Component.keybind("key.jump"));
+        }
+        return new ClientboundTabListPacket(header, footer);
+    }
+
+    private void maps(ClientGameTestContext context, TestSingleplayerContext world) {
+        int[] origin = new int[3];
+        world.getServer().runOnServer(server -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+            origin[0] = player.getBlockX();
+            origin[1] = player.getBlockY();
+            origin[2] = player.getBlockZ();
+        });
+        int x = origin[0], y = origin[1], z = origin[2];
+        List<ItemFrame> frames = new ArrayList<>();
+        BlindspotProfileGameTest.mapWall(world, x, y, z, frames);
+        context.waitTicks(60);
+        context.takeScreenshot("blindspot_maps");
+
+        measure(context, "maps_static", TICKS, tick -> { });
+        // Frames change between map, item and empty, are turned, become invisible or are swapped for glowing ones.
+        measure(context, "maps_changing", TICKS, tick -> world.getServer().runOnServer(server -> {
+            int index = random.nextInt(frames.size());
+            ItemFrame frame = frames.get(index);
+            switch (tick % 5) {
+                case 0 -> frame.setItem(new ItemStack(Items.DIAMOND), true);
+                case 1 -> frame.setItem(ItemStack.EMPTY, true);
+                case 2 -> frame.setRotation(random.nextInt(8));
+                case 3 -> frame.setInvisible(!frame.isInvisible());
+                default -> {
+                    ItemStack item = frame.getItem().copy();
+                    BlockPos pos = frame.getPos();
+                    frame.discard();
+                    ItemFrame glowing = new GlowItemFrame(server.overworld(), pos, frame.getDirection());
+                    glowing.setItem(item, false);
+                    server.overworld().addFreshEntity(glowing);
+                    frames.set(index, glowing);
+                }
+            }
+        }));
+        reloadResources(context);
+        measure(context, "maps_reloaded", 40, tick -> { });
+        world.getServer().runOnServer(server -> frames.forEach(ItemFrame::discard));
+        world.getServer().runCommand(String.format(Locale.ROOT, "fill %d %d %d %d %d %d air", x - 20, y, z + 12, x + 19, y + 9, z + 12));
+        world.getServer().runCommand(String.format(Locale.ROOT, "tp @a %d %d %d 0 0", x, y, z));
+        context.waitTicks(20);
+    }
+
     private void boats(ClientGameTestContext context, TestSingleplayerContext world) {
         int[] origin = new int[3];
         world.getServer().runOnServer(server -> {
@@ -296,6 +419,12 @@ public final class BlindspotClientGameTest implements FabricClientGameTest {
         for (int t = 0; t < TEAM_COLORS.length; t++) {
             world.getServer().runCommand("team modify " + prefix + t + " color " + TEAM_COLORS[t]);
         }
+    }
+
+    private static void reloadResources(ClientGameTestContext context) {
+        // Waiting has to go through the context, the reload needs client ticks to finish.
+        CompletableFuture<Void> reload = context.computeOnClient(client -> client.reloadResourcePacks());
+        context.waitFor(client -> reload.isDone() && client.getOverlay() == null, 1200);
     }
 
     private static void send(MinecraftServer server, net.minecraft.network.protocol.Packet<?> packet) {
