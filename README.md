@@ -66,10 +66,10 @@ Start the game with the JVM argument `-Dblindspot.verifyCaches=true` to make Bli
 
 | Scene | Without | With |
 |---|---|---|
-| Sidebar with 5,000 entries | 547 FPS | 1014 FPS |
-| Tab list open, 150 players | 790 FPS | 889 FPS |
+| Sidebar with 5,000 entries | 455 FPS | 1188 FPS |
+| Tab list open, 150 players | 731 FPS | 869 FPS |
 
-<sub>i9-11900KF, RTX 4060, 1440p, Minecraft 26.4.1, no other mods</sub>
+<sub>i9-11900KF, RTX 4060, 1440p, Minecraft 26.4.1, only Fabric API installed</sub>
 
 ## Installation
 
