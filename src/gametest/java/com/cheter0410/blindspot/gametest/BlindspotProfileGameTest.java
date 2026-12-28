@@ -59,7 +59,7 @@ public final class BlindspotProfileGameTest implements FabricClientGameTest {
                 case "town" -> town(world, p[0], p[1], p[2]);
                 case "hud" -> hud(context, world);
                 case "inventory" -> inventory(world);
-                case "maps" -> maps(world, p[0], p[1], p[2]);
+                case "maps" -> mapWall(world, p[0], p[1], p[2], new java.util.ArrayList<>());
                 case "mobs" -> mobs(world, p[0], p[1], p[2]);
                 default -> throw new IllegalArgumentException("Unknown scene " + SCENE);
             }
@@ -137,7 +137,8 @@ public final class BlindspotProfileGameTest implements FabricClientGameTest {
         });
     }
 
-    private void maps(TestSingleplayerContext world, int x, int y, int z) {
+    /** Builds a wall of 400 different maps in item frames, 12 blocks south, and moves the player in front of it. */
+    static void mapWall(TestSingleplayerContext world, int x, int y, int z, java.util.List<net.minecraft.world.entity.decoration.ItemFrame> frames) {
         var server = world.getServer();
         server.runCommand(String.format(Locale.ROOT, "fill %d %d %d %d %d %d stone_bricks", x - 20, y, z + 12, x + 19, y + 9, z + 12));
         server.runOnServer(s -> {
@@ -148,6 +149,7 @@ public final class BlindspotProfileGameTest implements FabricClientGameTest {
                 var frame = new net.minecraft.world.entity.decoration.ItemFrame(level, new net.minecraft.core.BlockPos(fx, fy, z + 11), net.minecraft.core.Direction.NORTH);
                 frame.setItem(map, false);
                 level.addFreshEntity(frame);
+                frames.add(frame);
             }
         });
         server.runCommand(String.format(Locale.ROOT, "tp @a %d %d %d 0 0", x, y + 4, z - 6));
