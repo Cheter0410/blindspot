@@ -31,7 +31,14 @@ public final class BlindspotMixinPlugin implements IMixinConfigPlugin {
             Map.entry("PlayerInfoMixin", Set.of("tablist")),
             Map.entry("ClientPacketListenerMixin", Set.of("tablist")),
             Map.entry("AbstractBoatMixin", Set.of("boat")),
-            Map.entry("LevelChunkMixin", Set.of("boat"))
+            Map.entry("LevelChunkMixin", Set.of("boat")),
+            Map.entry("FontManagerMixin", Set.of("tablist")),
+            Map.entry("RenderTypeFeatureRendererGroupMixin", Set.of("maps")),
+            Map.entry("BlockModelResolverMixin", Set.of("itemframe")),
+            Map.entry("BlockStateModelWrapperAccessor", Set.of("itemframe")),
+            Map.entry("SingleVariantAccessor", Set.of("itemframe")),
+            Map.entry("ItemFrameRenderStateMixin", Set.of("itemframe")),
+            Map.entry("ItemFrameRendererMixin", Set.of("itemframe"))
     );
 
     private Set<String> disabled = Set.of();
